@@ -489,36 +489,33 @@
   .lang-opt.active::after { opacity: 1; transform: scale(1); }
 
   /* rótulo clicável (Context / Evidence) — só transform/opacity/box-shadow animam */
-  .ctx-btn {
-    display: inline-flex; align-items: center; gap: 6px;
-    cursor: pointer; white-space: nowrap;
-    transition: box-shadow .15s, transform .1s;
-  }
-  .ctx-btn:hover, .ctx-btn.open { box-shadow: 0 0 0 1px var(--accent2); }
-  .ctx-btn .chev { opacity: .55; transition: transform .2s ease, opacity .15s; }
-  .ctx-btn:hover .chev { opacity: 1; }
-  .ctx-btn.open .chev { transform: rotate(180deg); opacity: 1; }
+  .ctx-btn { cursor: pointer; white-space: nowrap; overflow: hidden; transition: box-shadow .15s, transform .1s; }
+  .ctx-btn:hover { box-shadow: 0 0 0 1px var(--accent2); }
   .lbl-text { display: inline-block; }
 
-  .ctx-pop {
-    position: fixed; z-index: 1000; min-width: 140px;
-    background: var(--panel); border: 1px solid var(--border);
-    border-radius: var(--radius); padding: 6px;
-    box-shadow: 0 10px 30px rgba(0,0,0,.45);
-    display: flex; flex-direction: column; gap: 2px;
-    opacity: 0; visibility: hidden; pointer-events: none;
-    transform: translateY(-6px) scale(.96); transform-origin: top left;
-    transition: opacity .16s ease, transform .2s cubic-bezier(.2,.8,.2,1), visibility 0s linear .2s;
-  }
-  .ctx-pop.open {
-    opacity: 1; visibility: visible; pointer-events: auto; transform: none;
-    transition: opacity .16s ease, transform .2s cubic-bezier(.2,.8,.2,1), visibility 0s;
-  }
 
   @media (prefers-reduced-motion: reduce) {
-    .gear-btn, .settings-panel, .lang-opt, .lang-opt::after, .ctx-btn, .ctx-btn .chev, .ctx-pop { transition: none; }
+    .gear-btn, .settings-panel, .lang-opt, .lang-opt::after, .ctx-btn { transition: none; }
     .gear-btn.spin { animation: none; }
   }
+
+  /* ── CAMUFLAGEM DO DOWNLOAD ── */
+  #renderOverlay {
+    position: fixed; inset: 0; z-index: 2000;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+    background: var(--bg); color: var(--muted);
+    font-size: 11px; letter-spacing: .12em; text-transform: uppercase;
+    opacity: 0; visibility: hidden; pointer-events: none;
+    transition: opacity .18s ease, visibility 0s linear .18s;
+  }
+  #renderOverlay.show { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .18s ease, visibility 0s; }
+  .rspin {
+    width: 22px; height: 22px; border-radius: 50%;
+    border: 2px solid var(--border); border-top-color: var(--accent);
+    animation: rspin .7s linear infinite;
+  }
+  @keyframes rspin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { #renderOverlay { transition: none; } .rspin { animation-duration: 1.6s; } }
 </style>
 </head>
 <body>
@@ -615,7 +612,7 @@
     <!-- CONTEXT SECTION -->
     <div class="section" id="section-context">
       <div class="section-label">
-        <button type="button" class="section-label-text ctx-btn" id="contextLabel" aria-haspopup="listbox" aria-expanded="false"><span class="lbl-text" id="contextLabelText">Context</span><svg class="chev" width="8" height="8" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="2 3.5 5 6.5 8 3.5"/></svg></button>
+        <button type="button" class="section-label-text ctx-btn" id="contextLabel"><span class="lbl-text" id="contextLabelText">Context</span></button>
         <div class="section-divider"></div>
       </div>
       <div class="images-grid count-1" id="context-grid">
@@ -641,10 +638,7 @@
   <div class="watermark" id="watermark" data-i18n="watermark">evidence template</div>
 </div>
 
-<div class="ctx-pop" id="ctxPop" role="listbox">
-  <button type="button" class="lang-opt" role="option" data-mode="context"><span data-i18n="context">Context</span></button>
-  <button type="button" class="lang-opt" role="option" data-mode="evidence"><span data-i18n="evidence">Evidence</span></button>
-</div>
+<div id="renderOverlay" aria-hidden="true"><div class="rspin"></div><span id="renderText"></span></div>
 
 <div id="toast">Downloaded!</div>
 <input type="file" class="hidden-input" id="masterFileInput" accept="image/*">
@@ -717,7 +711,6 @@ function setLang(l) {
 
 function toggleSettings(e) {
   e.stopPropagation();
-  closeCtxPop();
   const open = !document.getElementById('settingsPanel').classList.contains('open');
   document.getElementById('settingsPanel').classList.toggle('open', open);
   const g = document.getElementById('gearBtn');
@@ -732,55 +725,36 @@ function closeSettings() {
 }
 document.addEventListener('click', e => {
   if (!e.target.closest('.gear-wrap')) closeSettings();
-  if (!e.target.closest('#ctxPop, #contextLabel')) closeCtxPop();
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeSettings(); closeCtxPop(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSettings(); });
 
-// ── CONTEXT LABEL (Context / Evidence) ──
+// ── CONTEXT LABEL: clique alterna Context ⇄ Evidence ──
 const ctxBtn = document.getElementById('contextLabel');
-const ctxPop = document.getElementById('ctxPop');
 const ctxText = document.getElementById('contextLabelText');
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let ctxAnim = null;
 
 function renderCtxLabel(animate) {
-  ctxText.textContent = t(ctxMode);
-  ctxPop.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('active', b.dataset.mode === ctxMode));
-  if (animate && !reduceMotion && ctxText.animate) {
-    ctxText.animate(
-      [{ opacity: 0, transform: 'translateY(-5px)' }, { opacity: 1, transform: 'none' }],
-      { duration: 200, easing: 'cubic-bezier(.2,.8,.2,1)' }
+  if (ctxAnim) { ctxAnim.cancel(); ctxAnim = null; }
+  if (!animate || reduceMotion || !ctxText.animate) { ctxText.textContent = t(ctxMode); return; }
+  // sai (desliza p/ baixo + some) → troca texto → entra (vem de cima)
+  ctxAnim = ctxText.animate(
+    [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(6px)' }],
+    { duration: 90, easing: 'ease-in', fill: 'forwards' }
+  );
+  ctxAnim.onfinish = () => {
+    ctxText.textContent = t(ctxMode);
+    ctxAnim = ctxText.animate(
+      [{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }],
+      { duration: 150, easing: 'cubic-bezier(.2,.8,.2,1)' }
     );
-  }
+  };
 }
 
-function openCtxPop() {
-  const r = ctxBtn.getBoundingClientRect();
-  ctxPop.style.left = r.left + 'px';
-  ctxPop.style.top = (r.bottom + 6) + 'px';
-  ctxPop.classList.add('open');
-  ctxBtn.classList.add('open');
-  ctxBtn.setAttribute('aria-expanded', 'true');
-}
-function closeCtxPop() {
-  if (!ctxPop.classList.contains('open')) return;
-  ctxPop.classList.remove('open');
-  ctxBtn.classList.remove('open');
-  ctxBtn.setAttribute('aria-expanded', 'false');
-}
-
-ctxBtn.addEventListener('click', e => {
-  e.stopPropagation();
-  if (ctxPop.classList.contains('open')) closeCtxPop();
-  else { closeSettings(); openCtxPop(); }
+ctxBtn.addEventListener('click', () => {
+  ctxMode = ctxMode === 'context' ? 'evidence' : 'context';
+  renderCtxLabel(true);
 });
-ctxPop.addEventListener('click', e => {
-  const b = e.target.closest('[data-mode]');
-  if (!b) return;
-  if (b.dataset.mode !== ctxMode) { ctxMode = b.dataset.mode; renderCtxLabel(true); }
-  closeCtxPop();
-});
-window.addEventListener('scroll', closeCtxPop, { passive: true });
-window.addEventListener('resize', closeCtxPop, { passive: true });
 
 // ── STATE ──
 let contextCount = 1;
@@ -1035,13 +1009,22 @@ function clearAll() {
 }
 
 // ── DOWNLOAD JPEG ──
-// Tudo é escondido só no CLONE (onclone), então a tela de verdade nunca muda nem pisca.
+// 1) Cobre a tela com uma capa lisa (camuflagem) ANTES de renderizar.
+// 2) Esconde coisas só no CLONE (onclone) — a página real nunca é alterada.
+// 3) Volta o scroll no final, então nada "pula".
+const nextFrame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+
 async function downloadJPEG() {
   const card = document.getElementById('template-card');
   const btn = document.getElementById('downloadBtn');
-  const origText = btn.textContent;
-  btn.textContent = t('rendering');
+  const overlay = document.getElementById('renderOverlay');
+  const savedY = window.scrollY;
+
   btn.disabled = true;
+  document.getElementById('renderText').textContent = t('rendering');
+  overlay.classList.add('show');
+  await nextFrame();
+  await new Promise(r => setTimeout(r, reduceMotion ? 0 : 190)); // espera a capa fechar por completo
 
   try {
     const slotBg = getComputedStyle(document.documentElement)
@@ -1060,6 +1043,8 @@ async function downloadJPEG() {
       backgroundColor: slotBg,
       logging: false,
       onclone: (doc, el) => {
+        const ov = doc.getElementById('renderOverlay');
+        if (ov) ov.remove();
         const hide = sel => el.querySelectorAll(sel).forEach(n => { n.style.display = 'none'; });
         hide('#watermark');
         hide('.slot-remove');
@@ -1072,21 +1057,23 @@ async function downloadJPEG() {
       }
     });
 
-    canvas.toBlob(blob => {
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.download = `evidence-${Date.now()}.jpg`;
-      link.href = url;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showToast(t('downloaded'));
-    }, 'image/jpeg', 0.95);
+    const blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', 0.95));
+    if (!blob) throw new Error('empty image');
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.download = `evidence-${Date.now()}.jpg`;
+    link.href = url;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast(t('downloaded'));
 
   } catch (err) {
     console.error('html2canvas error:', err);
     showToast(t('error') + (err.message || t('tryAgain')));
   } finally {
-    btn.textContent = origText;
+    window.scrollTo(0, savedY);
+    overlay.classList.remove('show');
     btn.disabled = false;
   }
 }
