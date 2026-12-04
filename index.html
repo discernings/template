@@ -29,7 +29,7 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 64px 16px 60px;
+    padding: 24px 16px 60px;
   }
 
   header {
@@ -54,6 +54,7 @@
 
   .header-actions {
     display: flex;
+    align-items: center;
     gap: 10px;
     flex-wrap: wrap;
   }
@@ -445,10 +446,10 @@
   }
 
   /* ── SETTINGS GEAR ── */
-  .gear-wrap { position: fixed; top: 16px; right: 16px; z-index: 1000; }
+  .gear-wrap { position: relative; display: flex; align-items: center; z-index: 50; }
 
   .gear-btn {
-    width: 38px; height: 38px; padding: 0;
+    width: 34px; height: 34px; padding: 0;
     display: flex; align-items: center; justify-content: center;
     background: var(--panel); color: var(--muted);
     border: 1px solid var(--border); border-radius: 50%;
@@ -461,7 +462,7 @@
   @keyframes gearSpin { from { transform: rotate(180deg); } to { transform: rotate(540deg); } }
 
   .settings-panel {
-    position: absolute; top: 48px; right: 0; min-width: 160px;
+    position: absolute; top: 42px; right: 0; min-width: 160px;
     background: var(--panel); border: 1px solid var(--border);
     border-radius: var(--radius); padding: 10px;
     box-shadow: 0 10px 30px rgba(0,0,0,.45);
@@ -520,25 +521,24 @@
 </head>
 <body>
 
-<div class="gear-wrap">
-  <button class="gear-btn" id="gearBtn" aria-label="Settings" aria-haspopup="true" aria-expanded="false" onclick="toggleSettings(event)">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-      <circle cx="12" cy="12" r="3"/>
-      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-    </svg>
-  </button>
-  <div class="settings-panel" id="settingsPanel" role="menu">
-    <div class="settings-title" data-i18n="language">Language</div>
-    <button class="lang-opt" data-lang="en" onclick="setLang('en')">English</button>
-    <button class="lang-opt" data-lang="pt" onclick="setLang('pt')">Português</button>
-  </div>
-</div>
-
 <header>
   <div class="logo" data-i18n="logo">◈ Evidence Template</div>
   <div class="header-actions">
     <button class="btn-ghost" onclick="clearAll()" data-i18n="clearAll">Clear All</button>
     <button class="btn-primary" id="downloadBtn" onclick="downloadJPEG()" data-i18n="download">↓ Download JPEG</button>
+    <div class="gear-wrap">
+      <button class="gear-btn" id="gearBtn" aria-label="Settings" aria-haspopup="true" aria-expanded="false" onclick="toggleSettings(event)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </button>
+      <div class="settings-panel" id="settingsPanel" role="menu">
+        <div class="settings-title" data-i18n="language">Language</div>
+        <button class="lang-opt" data-lang="en" onclick="setLang('en')">English</button>
+        <button class="lang-opt" data-lang="pt" onclick="setLang('pt')">Português</button>
+      </div>
+    </div>
   </div>
 </header>
 
