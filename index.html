@@ -484,19 +484,39 @@
     background: transparent; color: var(--text); letter-spacing: .02em;
     transition: background .15s, color .15s, padding-left .15s;
   }
-  .lang-opt::after { content: '✓'; opacity: 0; transform: scale(.4); transition: opacity .2s, transform .25s cubic-bezier(.34,1.56,.64,1); }
   .lang-opt:hover { background: var(--accent-tint); padding-left: 14px; }
   .lang-opt.active { color: var(--accent); }
-  .lang-opt.active::after { opacity: 1; transform: scale(1); }
 
   /* rótulo clicável (Context / Evidence) — só transform/opacity/box-shadow animam */
-  .ctx-btn { cursor: pointer; white-space: nowrap; overflow: hidden; transition: box-shadow .15s, transform .1s; }
-  .ctx-btn:hover { box-shadow: 0 0 0 1px var(--accent2); }
+  .ctx-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    cursor: pointer; white-space: nowrap;
+    transition: box-shadow .15s, transform .1s;
+  }
+  .ctx-btn:hover, .ctx-btn.open { box-shadow: 0 0 0 1px var(--accent2); }
+  .ctx-btn .chev { opacity: .6; transition: transform .2s ease, opacity .15s; }
+  .ctx-btn:hover .chev { opacity: 1; }
+  .ctx-btn.open .chev { transform: rotate(180deg); opacity: 1; }
   .lbl-text { display: inline-block; }
+
+  .ctx-pop {
+    position: fixed; z-index: 1000; min-width: 140px;
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 6px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.45);
+    display: flex; flex-direction: column; gap: 2px;
+    opacity: 0; visibility: hidden; pointer-events: none;
+    transform: translateY(-6px) scale(.96); transform-origin: top left;
+    transition: opacity .16s ease, transform .2s cubic-bezier(.2,.8,.2,1), visibility 0s linear .2s;
+  }
+  .ctx-pop.open {
+    opacity: 1; visibility: visible; pointer-events: auto; transform: none;
+    transition: opacity .16s ease, transform .2s cubic-bezier(.2,.8,.2,1), visibility 0s;
+  }
 
 
   @media (prefers-reduced-motion: reduce) {
-    .gear-btn, .settings-panel, .lang-opt, .lang-opt::after, .ctx-btn { transition: none; }
+    .gear-btn, .settings-panel, .lang-opt, .ctx-btn, .ctx-btn .chev, .ctx-pop { transition: none; }
     .gear-btn.spin { animation: none; }
   }
 
@@ -612,7 +632,7 @@
     <!-- CONTEXT SECTION -->
     <div class="section" id="section-context">
       <div class="section-label">
-        <button type="button" class="section-label-text ctx-btn" id="contextLabel"><span class="lbl-text" id="contextLabelText">Context</span></button>
+        <button type="button" class="section-label-text ctx-btn" id="contextLabel" aria-haspopup="listbox" aria-expanded="false"><span class="lbl-text" id="contextLabelText">Context</span><svg class="chev" width="8" height="8" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="2 3.5 5 6.5 8 3.5"/></svg></button>
         <div class="section-divider"></div>
       </div>
       <div class="images-grid count-1" id="context-grid">
@@ -636,6 +656,11 @@
   </div>
 
   <div class="watermark" id="watermark" data-i18n="watermark">evidence template</div>
+</div>
+
+<div class="ctx-pop" id="ctxPop" role="listbox">
+  <button type="button" class="lang-opt" role="option" data-mode="context"><span data-i18n="context">Context</span></button>
+  <button type="button" class="lang-opt" role="option" data-mode="evidence"><span data-i18n="evidence">Evidence</span></button>
 </div>
 
 <div id="renderOverlay" aria-hidden="true"><div class="rspin"></div><span id="renderText"></span></div>
@@ -710,6 +735,7 @@ function setLang(l) {
 }
 
 function toggleSettings(e) {
+  closeCtxPop();
   e.stopPropagation();
   const open = !document.getElementById('settingsPanel').classList.contains('open');
   document.getElementById('settingsPanel').classList.toggle('open', open);
@@ -728,33 +754,57 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSettings(); });
 
-// ── CONTEXT LABEL: clique alterna Context ⇄ Evidence ──
+// ── CONTEXT LABEL: seta abre menu Context / Evidence ──
 const ctxBtn = document.getElementById('contextLabel');
+const ctxPop = document.getElementById('ctxPop');
 const ctxText = document.getElementById('contextLabelText');
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-let ctxAnim = null;
 
+// O texto troca na hora e só ENTRA animado (sem fill, sem estado preso): nunca fica invisível.
 function renderCtxLabel(animate) {
-  if (ctxAnim) { ctxAnim.cancel(); ctxAnim = null; }
-  if (!animate || reduceMotion || !ctxText.animate) { ctxText.textContent = t(ctxMode); return; }
-  // sai (desliza p/ baixo + some) → troca texto → entra (vem de cima)
-  ctxAnim = ctxText.animate(
-    [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(6px)' }],
-    { duration: 90, easing: 'ease-in', fill: 'forwards' }
-  );
-  ctxAnim.onfinish = () => {
-    ctxText.textContent = t(ctxMode);
-    ctxAnim = ctxText.animate(
-      [{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }],
-      { duration: 150, easing: 'cubic-bezier(.2,.8,.2,1)' }
+  ctxText.textContent = t(ctxMode);
+  ctxPop.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('active', b.dataset.mode === ctxMode));
+  if (animate && !reduceMotion && ctxText.animate) {
+    ctxText.getAnimations().forEach(a => a.cancel());
+    ctxText.animate(
+      [{ opacity: 0, transform: 'translateY(-5px)' }, { opacity: 1, transform: 'none' }],
+      { duration: 180, easing: 'cubic-bezier(.2,.8,.2,1)' }
     );
-  };
+  }
 }
 
-ctxBtn.addEventListener('click', () => {
-  ctxMode = ctxMode === 'context' ? 'evidence' : 'context';
-  renderCtxLabel(true);
+function openCtxPop() {
+  const r = ctxBtn.getBoundingClientRect();
+  ctxPop.style.left = r.left + 'px';
+  ctxPop.style.top = (r.bottom + 6) + 'px';
+  ctxPop.classList.add('open');
+  ctxBtn.classList.add('open');
+  ctxBtn.setAttribute('aria-expanded', 'true');
+}
+function closeCtxPop() {
+  if (!ctxPop.classList.contains('open')) return;
+  ctxPop.classList.remove('open');
+  ctxBtn.classList.remove('open');
+  ctxBtn.setAttribute('aria-expanded', 'false');
+}
+
+ctxBtn.addEventListener('click', e => {
+  e.stopPropagation();
+  if (ctxPop.classList.contains('open')) closeCtxPop();
+  else { closeSettings(); openCtxPop(); }
 });
+ctxPop.addEventListener('click', e => {
+  const b = e.target.closest('[data-mode]');
+  if (!b) return;
+  if (b.dataset.mode !== ctxMode) { ctxMode = b.dataset.mode; renderCtxLabel(true); }
+  closeCtxPop();
+});
+document.addEventListener('click', e => {
+  if (!e.target.closest('#ctxPop, #contextLabel')) closeCtxPop();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCtxPop(); });
+window.addEventListener('scroll', closeCtxPop, { passive: true });
+window.addEventListener('resize', closeCtxPop, { passive: true });
 
 // ── STATE ──
 let contextCount = 1;
