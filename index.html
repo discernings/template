@@ -609,7 +609,7 @@
     <label data-i18n="repSlots">Replies Slots</label>
     <div class="slot-count-controls">
       <button onclick="changeRepliesCount(-1)">−</button>
-      <span id="replies-count-label">2</span>
+      <span id="replies-count-label">1</span>
       <button onclick="changeRepliesCount(1)">+</button>
     </div>
   </div>
@@ -796,7 +796,7 @@ ctxBtn.addEventListener('click', e => {
 ctxPop.addEventListener('click', e => {
   const b = e.target.closest('[data-mode]');
   if (!b) return;
-  if (b.dataset.mode !== ctxMode) { ctxMode = b.dataset.mode; renderCtxLabel(true); }
+  if (b.dataset.mode !== ctxMode) { ctxMode = b.dataset.mode; renderCtxLabel(true); scheduleSave(); }
   closeCtxPop();
 });
 document.addEventListener('click', e => {
@@ -808,7 +808,7 @@ window.addEventListener('resize', closeCtxPop, { passive: true });
 
 // ── STATE ──
 let contextCount = 1;
-let repliesCount = 2;
+let repliesCount = 1;
 const contextImages = [null, null, null, null, null];
 const repliesImages = [null, null, null];
 const repliesDims = [null, null, null]; // { w, h } for each reply image
@@ -855,6 +855,57 @@ function applyTheme(t) {
 
 function applyColor(varName, val) {
   document.documentElement.style.setProperty(varName, val);
+  scheduleSave();
+}
+
+// ── SALVAR CONFIGURAÇÕES (localStorage, automático) ──
+// Salva só configurações (cores, tema, slots, Context/Evidence). Imagens e textos NÃO são salvos.
+const SETTINGS_KEY = 'evidence-settings';
+const COLOR_INPUTS = { bg: 'colorBg', panel: 'colorPanel', accent: 'colorAccent', text: 'colorText', slot: 'colorSlot' };
+let saveTimer = null;
+
+function scheduleSave() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveSettings, 200); // agrupa várias mudanças em 1 gravação
+}
+
+function saveSettings() {
+  try {
+    const colors = {};
+    for (const k in COLOR_INPUTS) colors[k] = document.getElementById(COLOR_INPUTS[k]).value;
+    const dots = [...document.querySelectorAll('.preset-dot')];
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({
+      colors,
+      preset: dots.findIndex(d => d.classList.contains('active')),
+      ctxMode, contextCount, repliesCount
+    }));
+  } catch (e) {}
+}
+
+function loadSettings() {
+  let d;
+  try { d = JSON.parse(localStorage.getItem(SETTINGS_KEY)); } catch (e) { return; }
+  if (!d || typeof d !== 'object') return;
+
+  const c = d.colors;
+  if (c && ['bg','panel','accent','text','slot'].every(k => /^#[0-9a-f]{6}$/i.test(c[k]))) {
+    applyColor('--bg', c.bg);
+    applyColor('--panel', c.panel);
+    applyColor('--text', c.text);
+    applyColor('--slot-bg', c.slot);
+    applyAccent(c.accent);
+    for (const k in COLOR_INPUTS) document.getElementById(COLOR_INPUTS[k]).value = c[k];
+  }
+  const dots = document.querySelectorAll('.preset-dot');
+  if (Number.isInteger(d.preset) && d.preset >= 0 && d.preset < dots.length) {
+    dots.forEach(x => x.classList.remove('active'));
+    dots[d.preset].classList.add('active');
+  } else if (d.preset === -1) {
+    dots.forEach(x => x.classList.remove('active'));
+  }
+  if (d.ctxMode === 'context' || d.ctxMode === 'evidence') ctxMode = d.ctxMode;
+  if (Number.isInteger(d.contextCount) && d.contextCount >= 1 && d.contextCount <= 5) contextCount = d.contextCount;
+  if (Number.isInteger(d.repliesCount) && d.repliesCount >= 1 && d.repliesCount <= 3) repliesCount = d.repliesCount;
 }
 
 function applyAccent(val) {
@@ -1030,6 +1081,7 @@ function changeContextCount(delta) {
   const next = contextCount + delta;
   if (next < 1 || next > 5) return;
   contextCount = next;
+  scheduleSave();
   renderContextGrid();
 }
 
@@ -1038,6 +1090,7 @@ function changeRepliesCount(delta) {
   const next = repliesCount + delta;
   if (next < 1 || next > 3) return;
   repliesCount = next;
+  scheduleSave();
   renderRepliesGrid();
 }
 
@@ -1055,6 +1108,7 @@ function clearAll() {
   document.getElementById('contextNote').value = '';
   document.getElementById('repliesNote').value = '';
   ctxMode = 'context';
+  scheduleSave();
   renderCtxLabel(false);
 }
 
@@ -1137,6 +1191,7 @@ function showToast(msg) {
 
 // ── INIT ──
 buildPresets();
+loadSettings();
 try {
   const saved = localStorage.getItem('evidence-lang');
   if (saved && I18N[saved]) lang = saved;
