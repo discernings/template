@@ -29,7 +29,7 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 24px 16px 60px;
+    padding: 64px 16px 60px;
   }
 
   header {
@@ -443,15 +443,105 @@
     padding: 10px 20px;
     border-top: 1px solid var(--border);
   }
+
+  /* ── SETTINGS GEAR ── */
+  .gear-wrap { position: fixed; top: 16px; right: 16px; z-index: 1000; }
+
+  .gear-btn {
+    width: 38px; height: 38px; padding: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--panel); color: var(--muted);
+    border: 1px solid var(--border); border-radius: 50%;
+    transition: color .2s, border-color .2s, transform .5s cubic-bezier(.34,1.56,.64,1);
+  }
+  .gear-btn svg { display: block; }
+  .gear-btn:hover { color: var(--accent); border-color: var(--accent); transform: rotate(60deg); }
+  .gear-btn.open { color: var(--accent); border-color: var(--accent); transform: rotate(180deg); }
+  .gear-btn.spin { animation: gearSpin .7s cubic-bezier(.34,1.3,.64,1); }
+  @keyframes gearSpin { from { transform: rotate(180deg); } to { transform: rotate(540deg); } }
+
+  .settings-panel {
+    position: absolute; top: 48px; right: 0; min-width: 160px;
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 10px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.45);
+    display: flex; flex-direction: column; gap: 4px;
+    opacity: 0; transform: translateY(-8px) scale(.92);
+    transform-origin: top right; pointer-events: none;
+    transition: opacity .2s, transform .25s cubic-bezier(.34,1.56,.64,1);
+  }
+  .settings-panel.open { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+
+  .settings-title {
+    font-size: 10px; font-weight: 700; letter-spacing: .12em;
+    text-transform: uppercase; color: var(--muted); padding: 2px 6px 6px;
+  }
+
+  .lang-opt {
+    display: flex; align-items: center; justify-content: space-between;
+    width: 100%; text-align: left; padding: 8px 10px;
+    background: transparent; color: var(--text); letter-spacing: .02em;
+    transition: background .15s, color .15s, padding-left .15s;
+  }
+  .lang-opt::after { content: '✓'; opacity: 0; transform: scale(.4); transition: opacity .2s, transform .25s cubic-bezier(.34,1.56,.64,1); }
+  .lang-opt:hover { background: var(--accent-tint); padding-left: 14px; }
+  .lang-opt.active { color: var(--accent); }
+  .lang-opt.active::after { opacity: 1; transform: scale(1); }
+
+  /* rótulo clicável (Context / Evidence) — só transform/opacity/box-shadow animam */
+  .ctx-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    cursor: pointer; white-space: nowrap;
+    transition: box-shadow .15s, transform .1s;
+  }
+  .ctx-btn:hover, .ctx-btn.open { box-shadow: 0 0 0 1px var(--accent2); }
+  .ctx-btn .chev { opacity: .55; transition: transform .2s ease, opacity .15s; }
+  .ctx-btn:hover .chev { opacity: 1; }
+  .ctx-btn.open .chev { transform: rotate(180deg); opacity: 1; }
+  .lbl-text { display: inline-block; }
+
+  .ctx-pop {
+    position: fixed; z-index: 1000; min-width: 140px;
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 6px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.45);
+    display: flex; flex-direction: column; gap: 2px;
+    opacity: 0; visibility: hidden; pointer-events: none;
+    transform: translateY(-6px) scale(.96); transform-origin: top left;
+    transition: opacity .16s ease, transform .2s cubic-bezier(.2,.8,.2,1), visibility 0s linear .2s;
+  }
+  .ctx-pop.open {
+    opacity: 1; visibility: visible; pointer-events: auto; transform: none;
+    transition: opacity .16s ease, transform .2s cubic-bezier(.2,.8,.2,1), visibility 0s;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .gear-btn, .settings-panel, .lang-opt, .lang-opt::after, .ctx-btn, .ctx-btn .chev, .ctx-pop { transition: none; }
+    .gear-btn.spin { animation: none; }
+  }
 </style>
 </head>
 <body>
 
+<div class="gear-wrap">
+  <button class="gear-btn" id="gearBtn" aria-label="Settings" aria-haspopup="true" aria-expanded="false" onclick="toggleSettings(event)">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="3"/>
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+    </svg>
+  </button>
+  <div class="settings-panel" id="settingsPanel" role="menu">
+    <div class="settings-title" data-i18n="language">Language</div>
+    <button class="lang-opt" data-lang="en" onclick="setLang('en')">English</button>
+    <button class="lang-opt" data-lang="pt" onclick="setLang('pt')">Português</button>
+  </div>
+</div>
+
 <header>
-  <div class="logo">◈ Evidence Template</div>
+  <div class="logo" data-i18n="logo">◈ Evidence Template</div>
   <div class="header-actions">
-    <button class="btn-ghost" onclick="clearAll()">Clear All</button>
-    <button class="btn-primary" onclick="downloadJPEG()">↓ Download JPEG</button>
+    <button class="btn-ghost" onclick="clearAll()" data-i18n="clearAll">Clear All</button>
+    <button class="btn-primary" id="downloadBtn" onclick="downloadJPEG()" data-i18n="download">↓ Download JPEG</button>
   </div>
 </header>
 
@@ -459,38 +549,38 @@
 <div class="controls">
   <!-- Colors -->
   <div class="controls-group">
-    <label>Theme Presets</label>
+    <label data-i18n="themes">Theme Presets</label>
     <div class="presets" id="presets"></div>
   </div>
 
   <div class="controls-group">
-    <label>Customize Colors</label>
+    <label data-i18n="colors">Customize Colors</label>
     <div class="color-row">
       <div class="color-swatch">
         <input type="color" id="colorBg" value="#0d0d0d" onchange="applyColor('--bg', this.value)">
-        <span>BG</span>
+        <span data-i18n="cBg">BG</span>
       </div>
       <div class="color-swatch">
         <input type="color" id="colorPanel" value="#161616" onchange="applyColor('--panel', this.value)">
-        <span>Panel</span>
+        <span data-i18n="cPanel">Panel</span>
       </div>
       <div class="color-swatch">
         <input type="color" id="colorAccent" value="#4caf72" onchange="applyAccent(this.value)">
-        <span>Accent</span>
+        <span data-i18n="cAccent">Accent</span>
       </div>
       <div class="color-swatch">
         <input type="color" id="colorText" value="#e8e8e8" onchange="applyColor('--text', this.value)">
-        <span>Text</span>
+        <span data-i18n="cText">Text</span>
       </div>
       <div class="color-swatch">
         <input type="color" id="colorSlot" value="#111111" onchange="applyColor('--slot-bg', this.value)">
-        <span>Card</span>
+        <span data-i18n="cCard">Card</span>
       </div>
     </div>
   </div>
 
   <div class="controls-group">
-    <label>Context Slots</label>
+    <label data-i18n="ctxSlots">Context Slots</label>
     <div class="slot-count-controls">
       <button onclick="changeContextCount(-1)">−</button>
       <span id="context-count-label">1</span>
@@ -499,7 +589,7 @@
   </div>
 
   <div class="controls-group">
-    <label>Replies Slots</label>
+    <label data-i18n="repSlots">Replies Slots</label>
     <div class="slot-count-controls">
       <button onclick="changeRepliesCount(-1)">−</button>
       <span id="replies-count-label">2</span>
@@ -508,15 +598,15 @@
   </div>
 
   <div class="controls-group">
-    <label>Date / Tag</label>
-    <input type="text" id="metaInput" placeholder="e.g. 2025-06-16 · #moderation" style="width:210px">
+    <label data-i18n="dateTag">Date / Tag</label>
+    <input type="text" id="metaInput" data-i18n-ph="metaPh" placeholder="e.g. 2025-06-16 · #moderation" style="width:210px">
   </div>
 </div>
 
 <!-- TEMPLATE CARD -->
 <div id="template-card">
   <div class="template-header">
-    <input class="template-title-input" type="text" id="cardTitle" placeholder="Case title or description…" value="">
+    <input class="template-title-input" type="text" id="cardTitle" data-i18n-ph="titlePh" placeholder="Case title or description…" value="">
     <div class="template-meta" id="metaDisplay">—</div>
   </div>
 
@@ -525,13 +615,13 @@
     <!-- CONTEXT SECTION -->
     <div class="section" id="section-context">
       <div class="section-label">
-        <div class="section-label-text">Context</div>
+        <button type="button" class="section-label-text ctx-btn" id="contextLabel" aria-haspopup="listbox" aria-expanded="false"><span class="lbl-text" id="contextLabelText">Context</span><svg class="chev" width="8" height="8" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="2 3.5 5 6.5 8 3.5"/></svg></button>
         <div class="section-divider"></div>
       </div>
       <div class="images-grid count-1" id="context-grid">
         <!-- single context slot -->
       </div>
-      <textarea class="section-textarea" id="contextNote" placeholder="Describe the context of this evidence…"></textarea>
+      <textarea class="section-textarea" id="contextNote" data-i18n-ph="ctxPh" placeholder="Describe the context of this evidence…"></textarea>
     </div>
 
     <!-- REPLIES SECTION -->
@@ -543,18 +633,155 @@
       <div class="images-grid count-2" id="replies-grid">
         <!-- slots populated by JS -->
       </div>
-      <textarea class="section-textarea" id="repliesNote" placeholder="Describe the replies or additional context…"></textarea>
+      <textarea class="section-textarea" id="repliesNote" data-i18n-ph="repPh" placeholder="Describe the replies or additional context…"></textarea>
     </div>
 
   </div>
 
-  <div class="watermark" id="watermark">evidence template</div>
+  <div class="watermark" id="watermark" data-i18n="watermark">evidence template</div>
+</div>
+
+<div class="ctx-pop" id="ctxPop" role="listbox">
+  <button type="button" class="lang-opt" role="option" data-mode="context"><span data-i18n="context">Context</span></button>
+  <button type="button" class="lang-opt" role="option" data-mode="evidence"><span data-i18n="evidence">Evidence</span></button>
 </div>
 
 <div id="toast">Downloaded!</div>
 <input type="file" class="hidden-input" id="masterFileInput" accept="image/*">
 
 <script>
+
+// ── I18N ──
+const I18N = {
+  en: {
+    pageTitle: 'Evidence Template', logo: '◈ Evidence Template', clearAll: 'Clear All', download: '↓ Download JPEG',
+    themes: 'Theme Presets', colors: 'Customize Colors',
+    cBg: 'BG', cPanel: 'Panel', cAccent: 'Accent', cText: 'Text', cCard: 'Card',
+    ctxSlots: 'Context Slots', repSlots: 'Replies Slots', dateTag: 'Date / Tag',
+    metaPh: 'e.g. 2025-06-16 · #moderation', titlePh: 'Case title or description…',
+    ctxPh: 'Describe the context of this evidence…', repPh: 'Describe the replies or additional context…',
+    context: 'Context', evidence: 'Evidence', reply: 'Reply', replies: 'Replies', watermark: 'evidence template',
+    dropImage: 'Click or drop image', renameHint: 'Click to rename',
+    language: 'Language', settings: 'Settings',
+    rendering: 'Rendering…', downloaded: 'Downloaded!', error: 'Error: ', tryAgain: 'try again'
+  },
+  pt: {
+    pageTitle: 'Modelo de Evidência', logo: '◈ Modelo de Evidência', clearAll: 'Limpar tudo', download: '↓ Baixar JPEG',
+    themes: 'Temas', colors: 'Personalizar cores',
+    cBg: 'Fundo', cPanel: 'Painel', cAccent: 'Destaque', cText: 'Texto', cCard: 'Cartão',
+    ctxSlots: 'Slots de contexto', repSlots: 'Slots de respostas', dateTag: 'Data / Tag',
+    metaPh: 'ex.: 16-06-2025 · #moderação', titlePh: 'Título ou descrição do caso…',
+    ctxPh: 'Descreva o contexto desta evidência…', repPh: 'Descreva as respostas ou contexto adicional…',
+    context: 'Contexto', evidence: 'Evidência', reply: 'Resposta', replies: 'Respostas', watermark: 'modelo de evidência',
+    dropImage: 'Clique ou solte a imagem', renameHint: 'Clique para renomear',
+    language: 'Idioma', settings: 'Configurações',
+    rendering: 'Gerando…', downloaded: 'Baixado!', error: 'Erro: ', tryAgain: 'tente de novo'
+  }
+};
+let lang = 'en';
+let ctxMode = 'context'; // 'context' | 'evidence'
+
+function t(k) { return I18N[lang][k]; }
+
+function applyLang() {
+  document.documentElement.lang = lang === 'pt' ? 'pt-BR' : 'en';
+  document.title = t('pageTitle');
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
+  document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
+  document.getElementById('gearBtn').setAttribute('aria-label', t('settings'));
+  document.querySelectorAll('.lang-opt[data-lang]').forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
+  document.querySelectorAll('.ph-text').forEach(el => { el.textContent = t('dropImage'); });
+  updateRepliesLabel();
+  renderCtxLabel(false);
+}
+
+function updateRepliesLabel() {
+  document.querySelector('#section-replies .section-label-text').textContent = repliesCount === 1 ? t('reply') : t('replies');
+}
+
+function setLang(l) {
+  if (!I18N[l]) return;
+  const changed = l !== lang;
+  lang = l;
+  try { localStorage.setItem('evidence-lang', l); } catch (e) {}
+  applyLang();
+  if (changed) {
+    const g = document.getElementById('gearBtn');
+    g.classList.remove('spin');
+    void g.offsetWidth; // restart animation
+    g.classList.add('spin');
+  }
+  closeSettings();
+}
+
+function toggleSettings(e) {
+  e.stopPropagation();
+  closeCtxPop();
+  const open = !document.getElementById('settingsPanel').classList.contains('open');
+  document.getElementById('settingsPanel').classList.toggle('open', open);
+  const g = document.getElementById('gearBtn');
+  g.classList.toggle('open', open);
+  g.setAttribute('aria-expanded', open);
+}
+function closeSettings() {
+  document.getElementById('settingsPanel').classList.remove('open');
+  const g = document.getElementById('gearBtn');
+  g.classList.remove('open');
+  g.setAttribute('aria-expanded', 'false');
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('.gear-wrap')) closeSettings();
+  if (!e.target.closest('#ctxPop, #contextLabel')) closeCtxPop();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeSettings(); closeCtxPop(); } });
+
+// ── CONTEXT LABEL (Context / Evidence) ──
+const ctxBtn = document.getElementById('contextLabel');
+const ctxPop = document.getElementById('ctxPop');
+const ctxText = document.getElementById('contextLabelText');
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function renderCtxLabel(animate) {
+  ctxText.textContent = t(ctxMode);
+  ctxPop.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('active', b.dataset.mode === ctxMode));
+  if (animate && !reduceMotion && ctxText.animate) {
+    ctxText.animate(
+      [{ opacity: 0, transform: 'translateY(-5px)' }, { opacity: 1, transform: 'none' }],
+      { duration: 200, easing: 'cubic-bezier(.2,.8,.2,1)' }
+    );
+  }
+}
+
+function openCtxPop() {
+  const r = ctxBtn.getBoundingClientRect();
+  ctxPop.style.left = r.left + 'px';
+  ctxPop.style.top = (r.bottom + 6) + 'px';
+  ctxPop.classList.add('open');
+  ctxBtn.classList.add('open');
+  ctxBtn.setAttribute('aria-expanded', 'true');
+}
+function closeCtxPop() {
+  if (!ctxPop.classList.contains('open')) return;
+  ctxPop.classList.remove('open');
+  ctxBtn.classList.remove('open');
+  ctxBtn.setAttribute('aria-expanded', 'false');
+}
+
+ctxBtn.addEventListener('click', e => {
+  e.stopPropagation();
+  if (ctxPop.classList.contains('open')) closeCtxPop();
+  else { closeSettings(); openCtxPop(); }
+});
+ctxPop.addEventListener('click', e => {
+  const b = e.target.closest('[data-mode]');
+  if (!b) return;
+  if (b.dataset.mode !== ctxMode) { ctxMode = b.dataset.mode; renderCtxLabel(true); }
+  closeCtxPop();
+});
+window.addEventListener('scroll', closeCtxPop, { passive: true });
+window.addEventListener('resize', closeCtxPop, { passive: true });
+
 // ── STATE ──
 let contextCount = 1;
 let repliesCount = 2;
@@ -660,7 +887,7 @@ function buildSlot(section, index, imgArr) {
         <circle cx="8.5" cy="8.5" r="1.5"/>
         <polyline points="21 15 16 10 5 21"/>
       </svg>
-      <span>Click or drop image</span>
+      <span class="ph-text">${t('dropImage')}</span>
       <small>PNG · JPG · GIF · WEBP</small>
     `;
     slot.appendChild(ph);
@@ -731,7 +958,7 @@ function renderRepliesGrid() {
   }
 
   document.getElementById('replies-count-label').textContent = repliesCount;
-  document.querySelector('#section-replies .section-label-text').textContent = repliesCount === 1 ? 'Reply' : 'Replies';
+  updateRepliesLabel();
 }
 
 // ── FILE HANDLING ──
@@ -803,49 +1030,28 @@ function clearAll() {
   document.getElementById('metaDisplay').textContent = '—';
   document.getElementById('contextNote').value = '';
   document.getElementById('repliesNote').value = '';
+  ctxMode = 'context';
+  renderCtxLabel(false);
 }
 
 // ── DOWNLOAD JPEG ──
+// Tudo é escondido só no CLONE (onclone), então a tela de verdade nunca muda nem pisca.
 async function downloadJPEG() {
   const card = document.getElementById('template-card');
-  const btn = document.querySelector('.btn-primary');
+  const btn = document.getElementById('downloadBtn');
   const origText = btn.textContent;
-  btn.textContent = 'Rendering…';
+  btn.textContent = t('rendering');
   btn.disabled = true;
 
   try {
     const slotBg = getComputedStyle(document.documentElement)
       .getPropertyValue('--slot-bg').trim() || '#111111';
 
-    // Hide watermark and empty fields before capture
-    const watermark = document.getElementById('watermark');
-    watermark.style.display = 'none';
-
-    // Hide empty textareas and title
-    const cardTitle = document.getElementById('cardTitle');
-    const contextNote = document.getElementById('contextNote');
-    const repliesNote = document.getElementById('repliesNote');
-    const metaDisplay = document.getElementById('metaDisplay');
-    const templateHeader = document.querySelector('.template-header');
-
-    const titleEmpty = !cardTitle.value.trim();
-    const metaEmpty = metaDisplay.textContent === '—';
-    const contextEmpty = !contextNote.value.trim();
-    const repliesEmpty = !repliesNote.value.trim();
-
-    if (titleEmpty && metaEmpty) templateHeader.style.display = 'none';
-    if (contextEmpty) contextNote.style.display = 'none';
-    if (repliesEmpty) repliesNote.style.display = 'none';
-
-    // Hide the empty placeholder slot (next-available upload slot) so it never
-    // shows up in the exported image, and hide the whole Replies section if
-    // there are no reply images at all.
-    const sectionReplies = document.getElementById('section-replies');
+    const titleEmpty = !document.getElementById('cardTitle').value.trim();
+    const metaEmpty = document.getElementById('metaDisplay').textContent === '—';
+    const contextEmpty = !document.getElementById('contextNote').value.trim();
+    const repliesEmpty = !document.getElementById('repliesNote').value.trim();
     const repliesHasAny = repliesImages.slice(0, repliesCount).some(Boolean);
-    if (!repliesHasAny) sectionReplies.style.display = 'none';
-
-    const emptySlots = document.querySelectorAll('.img-slot:not(.has-image)');
-    emptySlots.forEach(s => s.style.display = 'none');
 
     const canvas = await html2canvas(card, {
       scale: 2,
@@ -853,36 +1059,32 @@ async function downloadJPEG() {
       allowTaint: true,
       backgroundColor: slotBg,
       logging: false,
-      removeContainer: true,
-      width: card.scrollWidth,
-      height: card.scrollHeight,
+      onclone: (doc, el) => {
+        const hide = sel => el.querySelectorAll(sel).forEach(n => { n.style.display = 'none'; });
+        hide('#watermark');
+        hide('.slot-remove');
+        hide('.chev');
+        hide('.img-slot:not(.has-image)');
+        if (titleEmpty && metaEmpty) hide('.template-header');
+        if (contextEmpty) hide('#contextNote');
+        if (repliesEmpty) hide('#repliesNote');
+        if (!repliesHasAny) hide('#section-replies');
+      }
     });
 
     canvas.toBlob(blob => {
-      watermark.style.display = '';
-      templateHeader.style.display = '';
-      contextNote.style.display = '';
-      repliesNote.style.display = '';
-      sectionReplies.style.display = '';
-      emptySlots.forEach(s => s.style.display = '');
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.download = `evidence-${Date.now()}.jpg`;
       link.href = url;
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showToast('Downloaded!');
+      showToast(t('downloaded'));
     }, 'image/jpeg', 0.95);
 
-  } catch(err) {
-    document.getElementById('watermark').style.display = '';
-    document.querySelector('.template-header').style.display = '';
-    document.getElementById('contextNote').style.display = '';
-    document.getElementById('repliesNote').style.display = '';
-    document.getElementById('section-replies').style.display = '';
-    document.querySelectorAll('.img-slot:not(.has-image)').forEach(s => s.style.display = '');
+  } catch (err) {
     console.error('html2canvas error:', err);
-    showToast('Error: ' + (err.message || 'try again'));
+    showToast(t('error') + (err.message || t('tryAgain')));
   } finally {
     btn.textContent = origText;
     btn.disabled = false;
@@ -898,8 +1100,14 @@ function showToast(msg) {
 
 // ── INIT ──
 buildPresets();
+try {
+  const saved = localStorage.getItem('evidence-lang');
+  if (saved && I18N[saved]) lang = saved;
+  else if ((navigator.language || '').toLowerCase().startsWith('pt')) lang = 'pt';
+} catch (e) {}
 renderContextGrid();
 renderRepliesGrid();
+applyLang();
 </script>
 </body>
 </html>
